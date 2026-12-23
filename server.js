@@ -327,12 +327,16 @@ app.post("/webhook", async (req, res) => {
           });
           return res.sendStatus(200);
         }
-        userSessions.set(from.id, { mode: "transfer_amount", targetId });
-        await telegramRequest("sendMessage", {
-          chat_id: chatId,
-          text: `✅ المستلم: ${db.users[String(targetId)].name} (ID: ${targetId})\nأدخل الآن عدد النقاط المراد تحويلها:`,
-          reply_markup: { inline_keyboard: [[{ text: "❌ إلغاء", callback_data: "cancel_session" }]] }
-        });
+        const targetUser = db.users[String(targetId)];
+const safeTargetName = sanitizeUtf8(targetUser?.name || "لاعب");
+userSessions.set(from.id, { mode: "transfer_amount", targetId: String(targetId) });
+await telegramRequest("sendMessage", {
+  chat_id: chatId,
+  text: sanitizeUtf8(`✅ المستلم: ${safeTargetName}\nأرسل الآن عدد النقاط التي تريد إرسالها:`),
+  reply_markup: { inline_keyboard: [[{ text: "❌ إلغاء", callback_data: "cancel_transfer" }]] }
+});
+return res.sendStatus(200);
+        
         return res.sendStatus(200);
       }
 
