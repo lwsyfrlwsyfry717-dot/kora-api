@@ -572,13 +572,15 @@ app.post("/api/challenge", async (req, res) => {
     const roomDisplay = hideRoomCode ? maskRoomCode(roomCode) : roomCode;
     const startappUrl = `https://t.me/${BOT_USERNAME}?startapp=join_${roomCode}_${stake}`;
 
-    const text = [
-      "⚔️ تحدٍ جديد في كورة فليك!",
-      `👤 اللاعب: ${playerName}`,
-      `💰 الرهان: ${stake} نقطة`,
-      `🏆 الجائزة: ${prize} نقطة`,
-      `🏠 الغرفة: ${roomDisplay}`
-    ].join("\n");
+    const safePlayerName = sanitizeUtf8(playerName || "لاعب");
+const text = [
+  "⚡ تحد جديد في كورة فليك",
+  `👤 اللاعب: ${safePlayerName}`,
+  `🪙 الرهان: ${stake} نقطة`,
+  `🏆 الجائزة: ${prize} نقطة`,
+  `🎮 الغرفة: ${roomDisplay}`
+].join("\n");
+    
 
     const j = await telegramRequest("sendMessage", {
       chat_id: CHAT_ID,
@@ -704,36 +706,40 @@ app.post("/api/challenge/finish", async (req, res) => {
     }
 
     const playAgainUrl = `https://t.me/${BOT_USERNAME}?startapp=play_again`;
-    const finalText = [
-      `🏆 ${winnerName} فاز على ${loserName}!`,
-      "",
-      `💰 الجائزة: ${computedPrize} نقطة`,
-      "",
-      "يمكنك أنت أيضاً اللعب والفوز 🔥"
-    ].join("\n");
+    const safeWinnerName = sanitizeUtf8(winnerName || "لاعب");
+const safeLoserName = sanitizeUtf8(loserName || "لاعب");
+const finalText = sanitizeUtf8([
+  `🏆 ${safeWinnerName} فاز على ${safeLoserName}!`,
+  "",
+  `🪙 الجائزة: ${computedPrize} نقطة`,
+  "",
+  "🔥 يمكنك أنت أيضاً اللعب والفوز"
+].join("\n"));
 
-    const replyMarkup = {
-      inline_keyboard: [
-        [{ text: "🎮 اللعب مجدداً", url: playAgainUrl }],
-        [{ text: "💬 جروب اللعبة", url: GROUP_URL }]
-      ]
-    };
+const replyMarkup = {
+  inline_keyboard: [
+    [{ text: "🔁 اللعب مجدداً", url: playAgainUrl }],
+    [{ text: "💬 جروب اللعبة", url: GROUP_URL }]
+  ]
+};
 
-    if (ch && ch.messageId) {
-      await telegramRequest("editMessageText", {
-        chat_id: CHAT_ID,
-        message_id: ch.messageId,
-        text: finalText,
-        disable_web_page_preview: true,
-        reply_markup: replyMarkup
-      }).catch(() => {});
-    } else {
-      await telegramRequest("sendMessage", {
-        chat_id: CHAT_ID,
-        text: finalText,
-        disable_web_page_preview: true,
-        reply_markup: replyMarkup
-      }).catch(() => {});
+if (ch && ch.messageId) {
+  await telegramRequest("editMessageText", {
+    chat_id: CHAT_ID,
+    message_id: ch.messageId,
+    text: finalText,
+    disable_web_page_preview: true,
+    reply_markup: replyMarkup
+  }).catch((err) => console.error("Finish edit failed:", err));
+} else {
+  await telegramRequest("sendMessage", {
+    chat_id: CHAT_ID,
+    text: finalText,
+    disable_web_page_preview: true,
+    reply_markup: replyMarkup
+  }).catch((err) => console.error("Finish send failed:", err));
+}
+
     }
 
     await syncGroupBoard(CHAT_ID);
