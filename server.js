@@ -638,27 +638,30 @@ app.post("/api/challenge/accept", async (req, res) => {
     ch.updatedAt = Date.now();
 
     const watchUrl = `https://t.me/${BOT_USERNAME}?startapp=watch_${roomCode}_${ch.stake}`;
-    const updatedText = [
-      `⚔️ ${ch.playerName} قبل تحدي ${acceptorName}!`,
-      "",
-      "🔴 المباراة جارية الآن...",
-      `💰 الرهان: ${ch.stake} نقطة`
-    ].join("\n");
+    const safePlayer = sanitizeUtf8(ch.playerName || "لاعب");
+const safeAcceptor = sanitizeUtf8(acceptorName || "لاعب");
+const updatedText = sanitizeUtf8([
+  `⚔️ ${safeAcceptor} قبل تحدي ${safePlayer}!`,
+  "",
+  "🔴 المباراة جارية الآن...",
+  `🪙 الرهان: ${ch.stake} نقطة`
+].join("\n"));
 
-    if (BOT_TOKEN && ch.messageId) {
-      await telegramRequest("editMessageText", {
-        chat_id: CHAT_ID,
-        message_id: ch.messageId,
-        text: updatedText,
-        disable_web_page_preview: true,
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: "👁 مشاهدة المباراة", url: watchUrl }],
-            [{ text: "💬 جروب اللعبة", url: GROUP_URL }]
-          ]
-        }
-      }).catch(() => {});
+if (BOT_TOKEN && ch.messageId) {
+  await telegramRequest("editMessageText", {
+    chat_id: CHAT_ID,
+    message_id: ch.messageId,
+    text: updatedText,
+    disable_web_page_preview: true,
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: "👁️ مشاهدة المباراة", url: watchUrl }],
+        [{ text: "💬 جروب اللعبة", url: GROUP_URL }]
+      ]
     }
+  }).catch((err) => console.error("Accept edit failed:", err));
+}
+
 
     return res.json({ ok: true, status: "accepted", acceptedBy: acceptorName, watchUrl });
   } catch (e) {
