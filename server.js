@@ -29,6 +29,13 @@ let db = {
   users: {},
   groupBoard: { chatId: null, messageId: null }
 };
+const sanitizeUtf8 = (value) => {
+  const str = String(value ?? "");
+  if (typeof str.toWellFormed === "function") {
+    return str.toWellFormed();
+  }
+  return str.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+};
 
 function loadDb() {
   try {
@@ -370,16 +377,7 @@ await telegramRequest("sendMessage", {
   text: sanitizeUtf8(`✅ تم تحويل ${amount} نقطة بنجاح إلى ${safeTargetName} (ID: ${target.id})`),
   reply_markup: buildMainMenuKeyboard(user)
 }).catch((err) => console.error("Sender confirm failed:", err));
-        
-
-        const sanitizeUtf8 = (value) => {
-  const str = String(value ?? "");
-  if (typeof str.toWellFormed === "function") {
-    return str.toWellFormed();
-  }
-  return str.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
-};
-
+            
 const safeSenderName = sanitizeUtf8(user.name || "لاعب");
 const notifyText = sanitizeUtf8(
   `🎁 وصلك تحويل بقيمة ${amount} نقطة من ${safeSenderName} (ID: ${user.id}).`
