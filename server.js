@@ -364,11 +364,13 @@ app.post("/webhook", async (req, res) => {
         saveDb();
         await syncGroupBoard(CHAT_ID);
 
-        await telegramRequest("sendMessage", {
-          chat_id: chatId,
-          text: `✅ تم تحويل ${amount} نقطة بنجاح إلى ${target.name} (ID: ${target.id}).\n\n` + buildMainMenuText(user),
-          reply_markup: buildMainMenuKeyboard(user)
-        });
+        const safeTargetName = sanitizeUtf8(target.name || "لاعب");
+await telegramRequest("sendMessage", {
+  chat_id: chatId,
+  text: sanitizeUtf8(`✅ تم تحويل ${amount} نقطة بنجاح إلى ${safeTargetName} (ID: ${target.id})`),
+  reply_markup: buildMainMenuKeyboard(user)
+}).catch((err) => console.error("Sender confirm failed:", err));
+        
 
         const sanitizeUtf8 = (value) => {
   const str = String(value ?? "");
