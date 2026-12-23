@@ -370,10 +370,24 @@ app.post("/webhook", async (req, res) => {
           reply_markup: buildMainMenuKeyboard(user)
         });
 
-        const notifyRes = await telegramRequest("sendMessage", {
-  chat_id: Number(target.id),
+        const chatIdTarget = String(target.id || "").trim();
+const notifyRes = await telegramRequest("sendMessage", {
+  chat_id: /^-?\d+$/.test(chatIdTarget) ? Number(chatIdTarget) : chatIdTarget,
   text: `🎁 وصلك تحويل بقيمة ${amount} نقطة من ${user.name} (ID: ${user.id}).`
 }).catch((err) => ({ ok: false, description: err?.message || "SEND_FAILED" }));
+
+if (!notifyRes || !notifyRes.ok) {
+  console.error("Transfer notify failed:", {
+    targetId: target.id,
+    error_code: notifyRes?.error_code,
+    description: notifyRes?.description
+  });
+  await telegramRequest("sendMessage", {
+    chat_id: chatId,
+    text: `⚠️ تم تحويل النقاط، لكن تعذر إرسال الإشعار (${notifyRes?.description || "UNKNOWN_ERROR"}).`
+  }).catch(() => {});
+}
+
 
 if (!notifyRes || !notifyRes.ok) {
   console.error("Transfer notify failed:", {
