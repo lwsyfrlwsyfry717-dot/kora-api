@@ -337,6 +337,8 @@ await telegramRequest("sendMessage", {
 });
 return res.sendStatus(200);
         
+return res.sendStatus(200);
+        
         return res.sendStatus(200);
       }
 
